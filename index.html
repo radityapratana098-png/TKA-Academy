@@ -1,0 +1,782 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TKA Academy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:#0b1120;color:white;min-height:100vh}
+.hidden{display:none!important}
+button{cursor:pointer}
+.container{max-width:950px;margin:auto;padding:25px 18px}
+.brand{text-align:center;margin:35px 0}
+.brand h1{font-size:29px}
+.brand span{color:#60a5fa}
+.brand p{color:#94a3b8;font-size:13px;margin-top:8px}
+.card{background:#151f32;border:1px solid #26344c;border-radius:16px;padding:24px;margin-bottom:18px}
+.tabs{display:flex;background:#0b1120;padding:5px;border-radius:9px;margin-bottom:22px}
+.tabs button{width:50%;padding:12px;border:0;background:transparent;color:#94a3b8;border-radius:7px}
+.tabs button.active{background:#2563eb;color:white}
+h2{font-size:22px;margin-bottom:8px}
+.subtitle{color:#94a3b8;font-size:13px;margin-bottom:22px;line-height:1.5}
+.field{margin-bottom:15px}
+label{display:block;font-size:13px;margin-bottom:8px;color:#cbd5e1}
+input,select{width:100%;padding:13px;border:1px solid #334155;background:#0b1120;color:white;border-radius:8px}
+.main-btn{width:100%;padding:14px;border:0;border-radius:8px;background:#2563eb;color:white;font-weight:bold;margin-top:8px}
+.message{color:#93c5fd;text-align:center;font-size:13px;margin-top:15px;line-height:1.5}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:25px}
+.topbar h2{font-size:19px}
+.logout{background:#26344c;color:white;border:0;padding:10px 15px;border-radius:8px}
+.welcome{margin-bottom:22px}
+.welcome p{color:#94a3b8;margin-top:7px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}
+.subject{background:#151f32;border:1px solid #26344c;border-radius:14px;padding:20px}
+.subject p{color:#94a3b8;font-size:13px;margin:10px 0 17px}
+.subject button{background:#2563eb;color:white;border:0;padding:11px;border-radius:8px;width:100%}
+.history{width:100%;border-collapse:collapse;font-size:13px;margin-top:15px}
+.history th,.history td{text-align:left;padding:12px 8px;border-bottom:1px solid #334155}
+.history th{color:#93c5fd}
+.empty{color:#94a3b8;font-size:13px;padding:15px 0}
+.footer{text-align:center;color:#64748b;font-size:11px;margin:25px}
+@media(max-width:550px){
+.grid{grid-template-columns:1fr}
+.topbar{align-items:flex-start}
+.history{font-size:11px}
+.history th,.history td{padding:10px 5px}
+}
+
+#examTimer{
+  background:#26344c;
+  color:#93c5fd;
+  padding:10px 14px;
+  border-radius:8px;
+  font-weight:bold;
+  min-width:75px;
+  text-align:center;
+}
+
+#questionNavigation{
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+  gap:9px;
+}
+
+.question-number{
+  padding:12px 5px;
+  border:1px solid #334155;
+  background:#0b1120;
+  color:white;
+  border-radius:7px;
+}
+
+.question-number.active{
+  background:#2563eb;
+  border-color:#2563eb;
+}
+
+.question-number.answered{
+  border-color:#22c55e;
+  color:#86efac;
+}
+
+.answer-option{
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  padding:14px;
+  margin-bottom:10px;
+  border:1px solid #334155;
+  border-radius:9px;
+  background:#0b1120;
+  cursor:pointer;
+}
+
+.answer-option input{
+  width:auto;
+  margin-top:3px;
+}
+
+.answer-option.selected{
+  border-color:#3b82f6;
+  background:#172b4d;
+}
+
+.exam-actions{
+  display:flex;
+  gap:10px;
+  margin-top:18px;
+}
+
+.exam-actions button{
+  flex:1;
+  padding:13px;
+  border:0;
+  border-radius:8px;
+  background:#26344c;
+  color:white;
+}
+
+@media(max-width:400px){
+  #questionNavigation{
+    grid-template-columns:repeat(5,1fr);
+  }
+}
+  #finalScore{
+  font-size:36px;
+  font-weight:bold;
+  color:#60a5fa;
+  margin:20px 0;
+}
+
+#resultSummary{
+  color:#cbd5e1;
+  line-height:1.8;
+}
+
+.result-item{
+  padding:16px;
+  margin-top:14px;
+  border:1px solid #334155;
+  border-radius:9px;
+  background:#0b1120;
+}
+
+.result-correct{
+  color:#4ade80;
+}
+
+.result-wrong{
+  color:#f87171;
+}
+</style>
+</head>
+
+<body>
+
+<section id="authPage" class="container">
+<header class="brand">
+<h1>TKA <span>ACADEMY</span></h1>
+<p>Platform Simulasi Tes Kemampuan Akademik</p>
+</header>
+
+<div class="card">
+<div class="tabs">
+<button id="loginTab" class="active" type="button">Masuk</button>
+<button id="registerTab" type="button">Daftar</button>
+</div>
+
+<form id="loginForm">
+<h2>Selamat datang</h2>
+<p class="subtitle">Masuk untuk melanjutkan ke TKA Academy.</p>
+<div class="field">
+<label>Email</label>
+<input type="email" id="loginEmail" required>
+</div>
+<div class="field">
+<label>Password</label>
+<input type="password" id="loginPassword" required>
+</div>
+<button class="main-btn" type="submit">Masuk ke Akun</button>
+</form>
+
+<form id="registerForm" class="hidden">
+<h2>Buat akun baru</h2>
+<p class="subtitle">Daftarkan akun untuk mengikuti simulasi TKA.</p>
+<div class="field">
+<label>Nama Lengkap</label>
+<input type="text" id="fullName" required>
+</div>
+<div class="field">
+<label>Email</label>
+<input type="email" id="registerEmail" required>
+</div>
+<div class="field">
+<label>Password</label>
+<input type="password" id="registerPassword" minlength="6" required>
+</div>
+<div class="field">
+<label>Pilih Kelas</label>
+<select id="classId" required>
+<option value="">Pilih kelas</option>
+<option value="1">9A</option>
+<option value="2">9B</option>
+<option value="3">9C</option>
+<option value="4">9D</option>
+<option value="5">9E</option>
+</select>
+</div>
+<button class="main-btn" type="submit">Daftar Sekarang</button>
+</form>
+
+<div id="authMessage" class="message"></div>
+</div>
+</section>
+
+<section id="dashboardPage" class="container hidden">
+<div class="topbar">
+<h2>TKA <span style="color:#60a5fa">ACADEMY</span></h2>
+<button id="logoutBtn" class="logout">Keluar</button>
+</div>
+
+<div class="card welcome">
+<h2 id="studentName">Memuat profil...</h2>
+<p id="studentClass">Memuat kelas...</p>
+</div>
+
+<h2 style="margin-bottom:15px">Pilih Mata Pelajaran</h2>
+
+<div class="grid">
+<div class="subject">
+<h3>Matematika</h3>
+<p>Simulasi TKA Matematika</p>
+<button id="startMathBtn" type="button">Mulai Ujian</button>
+</div>
+<div class="subject">
+<h3>Bahasa Indonesia</h3>
+<p>Simulasi TKA Bahasa Indonesia</p>
+<button type="button" disabled>Segera Hadir</button>
+</div>
+</div>
+
+<div class="card" style="margin-top:22px">
+<h2>Riwayat Ujian</h2>
+<div id="historyContent" class="empty">Memuat riwayat...</div>
+</div>
+
+<footer class="footer">TKA ACADEMY © 2026</footer>
+</section>
+
+<section id="examPage" class="container hidden">
+  <div class="topbar">
+    <h2>TKA <span style="color:#60a5fa">ACADEMY</span></h2>
+    <div id="examTimer">75:00</div>
+  </div>
+
+  <div class="card">
+    <h2>Ujian Matematika</h2>
+    <p class="subtitle">Simulasi Tes Kemampuan Akademik</p>
+    <div id="questionProgress">Soal 1 dari 30</div>
+  </div>
+
+  <div class="card">
+    <div id="questionNumber">SOAL NOMOR 1</div>
+    <div id="questionText" style="margin-top:18px;line-height:1.7">
+      Soal akan ditampilkan di sini.
+    </div>
+    <div id="answerOptions" style="margin-top:20px"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:15px">Navigasi Soal</h3>
+    <div id="questionNavigation"></div>
+  </div>
+
+  <button id="submitExamBtn" class="main-btn" type="button">
+    Kumpulkan Ujian
+  </button>
+</section>
+<section id="resultPage" class="container hidden">
+  <div class="card">
+    <h2>Hasil Ujian Matematika</h2>
+    <div id="finalScore"></div>
+    <div id="resultSummary"></div>
+  </div>
+
+  <div class="card">
+    <h3>Pembahasan Soal</h3>
+    <div id="resultDetails"></div>
+  </div>
+
+  <button id="backToDashboardBtn" class="main-btn" type="button">
+    Kembali ke Dashboard
+  </button>
+</section>
+<script>
+const SUPABASE_URL="https://xmhimrrrfibzktqggegq.supabase.co";
+const SUPABASE_KEY="sb_publishable_colXPJAYQA8rifE4bwqOTg_uQHNf6NS";
+
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let currentAttemptId = null;
+let examQuestions = [];
+let currentQuestionIndex = 0;
+let selectedAnswers = {};
+let examTimerInterval = null;
+let examExpiresAt = null;
+let examBusy = false;
+
+const authPage=document.getElementById("authPage");
+const dashboardPage=document.getElementById("dashboardPage");
+const authMessage=document.getElementById("authMessage");
+
+function showAuthMessage(text){authMessage.textContent=text}
+
+function showLogin(){
+authPage.classList.remove("hidden");
+dashboardPage.classList.add("hidden");
+}
+
+async function loadDashboard(){
+  document.getElementById("examPage").classList.add("hidden");
+authPage.classList.add("hidden");
+dashboardPage.classList.remove("hidden");
+
+document.getElementById("studentName").textContent="Memuat profil...";
+document.getElementById("studentClass").textContent="Memuat kelas...";
+
+const profileResult=await db.rpc("get_my_profile");
+if(profileResult.error)throw profileResult.error;
+
+const profile=profileResult.data?.[0];
+if(!profile)throw new Error("Profil peserta tidak ditemukan.");
+
+if(profile.role!=="student"){
+throw new Error("Akun ini bukan akun peserta.");
+}
+
+document.getElementById("studentName").textContent=profile.full_name;
+document.getElementById("studentClass").textContent=
+profile.class_name ? "Kelas "+profile.class_name : "Kelas belum diatur";
+
+const historyResult=await db.rpc("get_my_exam_history");
+if(historyResult.error)throw historyResult.error;
+
+const history=historyResult.data||[];
+const historyContent=document.getElementById("historyContent");
+
+if(history.length===0){
+historyContent.textContent="Belum ada riwayat ujian.";
+return;
+}
+
+let table=document.createElement("table");
+table.className="history";
+
+let head=document.createElement("tr");
+["Mata Pelajaran","Nilai","Status"].forEach(label=>{
+let th=document.createElement("th");
+th.textContent=label;
+head.appendChild(th);
+});
+table.appendChild(head);
+
+history.forEach(item=>{
+let row=document.createElement("tr");
+[item.subject,item.score===null?"-":item.score,item.status].forEach(value=>{
+let td=document.createElement("td");
+td.textContent=value;
+row.appendChild(td);
+});
+table.appendChild(row);
+});
+
+historyContent.replaceChildren(table);
+}
+
+document.getElementById("loginTab").onclick=()=>{
+document.getElementById("loginForm").classList.remove("hidden");
+document.getElementById("registerForm").classList.add("hidden");
+document.getElementById("loginTab").classList.add("active");
+document.getElementById("registerTab").classList.remove("active");
+showAuthMessage("");
+};
+
+document.getElementById("registerTab").onclick=()=>{
+document.getElementById("registerForm").classList.remove("hidden");
+document.getElementById("loginForm").classList.add("hidden");
+document.getElementById("registerTab").classList.add("active");
+document.getElementById("loginTab").classList.remove("active");
+showAuthMessage("");
+};
+
+document.getElementById("loginForm").onsubmit=async event=>{
+event.preventDefault();
+const button=event.target.querySelector("button[type=submit]");
+button.disabled=true;
+showAuthMessage("Sedang login...");
+
+try{
+const {error}=await db.auth.signInWithPassword({
+email:document.getElementById("loginEmail").value.trim(),
+password:document.getElementById("loginPassword").value
+});
+if(error)throw error;
+await loadDashboard();
+}catch(error){
+showLogin();
+showAuthMessage("Gagal: "+error.message);
+}finally{button.disabled=false;}
+};
+
+document.getElementById("registerForm").onsubmit=async event=>{
+event.preventDefault();
+const button=event.target.querySelector("button[type=submit]");
+button.disabled=true;
+showAuthMessage("Sedang mendaftarkan akun...");
+
+try{
+const {data,error}=await db.auth.signUp({
+email:document.getElementById("registerEmail").value.trim(),
+password:document.getElementById("registerPassword").value,
+options:{data:{
+full_name:document.getElementById("fullName").value.trim(),
+class_id:document.getElementById("classId").value
+}}
+});
+if(error)throw error;
+
+showAuthMessage(data.session?
+"Pendaftaran berhasil. Silakan masuk.":
+"Pendaftaran berhasil. Periksa email untuk konfirmasi.");
+
+event.target.reset();
+}catch(error){
+showAuthMessage("Pendaftaran gagal: "+error.message);
+}finally{button.disabled=false;}
+};
+
+document.getElementById("logoutBtn").onclick=async()=>{
+await db.auth.signOut();
+showLogin();
+};
+
+async function initialize(){
+try{
+const {data,error}=await db.auth.getSession();
+if(error)throw error;
+if(data.session){
+await loadDashboard();
+}else{
+showLogin();
+}
+}catch(error){
+showLogin();
+showAuthMessage("Terjadi kesalahan: "+error.message);
+}
+}
+
+async function openMathExam(){
+  if(examBusy) return;
+  examBusy = true;
+
+  try{
+    const resume = await db.rpc("resume_exam", {
+      p_subject: "Matematika"
+    });
+
+    if(resume.error) throw resume.error;
+
+    let attempt = resume.data?.[0];
+
+    if(!attempt){
+      const start = await db.rpc("start_exam", {
+        p_subject: "Matematika"
+      });
+
+      if(start.error) throw start.error;
+      attempt = start.data?.[0];
+    }
+
+    if(!attempt) throw new Error("Sesi ujian tidak berhasil dibuat.");
+
+    currentAttemptId = attempt.attempt_id;
+    examExpiresAt = new Date(attempt.expires_at).getTime();
+
+    const result = await db.rpc("get_exam_questions", {
+      p_attempt_id: currentAttemptId
+    });
+
+    if(result.error) throw result.error;
+
+    examQuestions = result.data || [];
+
+    if(examQuestions.length === 0){
+      throw new Error("Soal ujian tidak ditemukan.");
+    }
+
+    selectedAnswers = {};
+
+    const saved = await db.rpc("get_my_saved_answers", {
+  p_attempt_id: currentAttemptId
+});
+
+    if(saved.error) throw saved.error;
+
+    (saved.data || []).forEach(item => {
+      selectedAnswers[item.question_id] = item.answer;
+    });
+
+    currentQuestionIndex = 0;
+
+    authPage.classList.add("hidden");
+    dashboardPage.classList.add("hidden");
+    document.getElementById("examPage").classList.remove("hidden");
+
+    renderExamQuestion();
+    startExamTimer();
+
+  }catch(error){
+    alert("Tidak dapat membuka ujian: " + error.message);
+  }finally{
+    examBusy = false;
+  }
+}
+
+document.getElementById("startMathBtn").onclick = openMathExam;
+
+function renderExamQuestion(){
+  const question = examQuestions[currentQuestionIndex];
+  if(!question) return;
+
+  document.getElementById("questionProgress").textContent =
+    `Soal ${currentQuestionIndex + 1} dari ${examQuestions.length}`;
+
+  document.getElementById("questionNumber").textContent =
+    `SOAL NOMOR ${currentQuestionIndex + 1}`;
+
+  document.getElementById("questionText").textContent =
+    question.question_text;
+
+  const optionsContainer = document.getElementById("answerOptions");
+  optionsContainer.replaceChildren();
+
+  const savedAnswer = selectedAnswers[question.question_id];
+
+  Object.entries(question.options || {}).forEach(([key,value])=>{
+    const label = document.createElement("label");
+    label.className = "answer-option";
+
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "examAnswer";
+    input.value = key;
+    input.checked = savedAnswer === key;
+
+    if(input.checked) label.classList.add("selected");
+
+    const text = document.createElement("span");
+    text.textContent = `${key}. ${value}`;
+
+    input.addEventListener("change",()=>{
+      saveExamAnswer(question.question_id,key,label);
+    });
+
+    label.append(input,text);
+    optionsContainer.appendChild(label);
+  });
+
+  renderQuestionNavigation();
+}
+
+function renderQuestionNavigation(){
+  const navigation = document.getElementById("questionNavigation");
+  navigation.replaceChildren();
+
+  examQuestions.forEach((question,index)=>{
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "question-number";
+
+    if(index === currentQuestionIndex)
+      button.classList.add("active");
+
+    if(selectedAnswers[question.question_id] !== undefined)
+      button.classList.add("answered");
+
+    button.textContent = index + 1;
+
+    button.onclick = ()=>{
+      currentQuestionIndex = index;
+      renderExamQuestion();
+    };
+
+    navigation.appendChild(button);
+  });
+}
+
+async function saveExamAnswer(questionId,answer,label){
+  try{
+    const result = await db.rpc("save_answer",{
+      p_attempt_id:currentAttemptId,
+      p_question_id:questionId,
+      p_answer:JSON.stringify(answer)
+    });
+
+    if(result.error) throw result.error;
+
+    selectedAnswers[questionId] = answer;
+
+    document.querySelectorAll(".answer-option").forEach(option=>{
+      option.classList.remove("selected");
+    });
+
+    label.classList.add("selected");
+    renderQuestionNavigation();
+
+  }catch(error){
+    alert("Jawaban gagal disimpan: "+error.message);
+  }
+}
+
+function startExamTimer(){
+  clearInterval(examTimerInterval);
+
+  function updateTimer(){
+    const remaining = Math.max(
+      0,
+      Math.floor((examExpiresAt - Date.now()) / 1000)
+    );
+
+    const minutes = Math.floor(remaining / 60);
+    const seconds = remaining % 60;
+
+    document.getElementById("examTimer").textContent =
+      String(minutes).padStart(2,"0") + ":" +
+      String(seconds).padStart(2,"0");
+
+    if(remaining <= 0){
+      clearInterval(examTimerInterval);
+      finishExpiredExam();
+    }
+  }
+
+  updateTimer();
+  examTimerInterval = setInterval(updateTimer,1000);
+}
+
+async function finishExpiredExam(){
+  if(examBusy) return;
+  examBusy = true;
+
+  try{
+    const result = await db.rpc("expire_exam",{
+      p_attempt_id:currentAttemptId
+    });
+
+    if(result.error) throw result.error;
+
+    clearInterval(examTimerInterval);
+
+    alert("Waktu ujian habis. Jawaban telah dinilai.");
+
+await showExamResult(currentAttemptId);
+
+  }catch(error){
+    alert("Gagal menyelesaikan ujian: "+error.message);
+  }finally{
+    examBusy = false;
+  }
+}
+
+document.getElementById("submitExamBtn").onclick = async ()=>{
+  if(examBusy) return;
+
+  const confirmed = confirm(
+    "Apakah kamu yakin ingin mengumpulkan ujian? Jawaban tidak bisa diubah setelah dikumpulkan."
+  );
+
+  if(!confirmed) return;
+
+  examBusy = true;
+
+  try{
+    const result = await db.rpc("submit_exam",{
+      p_attempt_id:currentAttemptId
+    });
+
+    if(result.error) throw result.error;
+
+    clearInterval(examTimerInterval);
+
+    const score = result.data?.[0]?.final_score;
+
+    alert("Ujian berhasil dikumpulkan!");
+
+await showExamResult(currentAttemptId);
+
+  }catch(error){
+    alert("Gagal mengumpulkan ujian: "+error.message);
+  }finally{
+    examBusy = false;
+  }
+};
+async function showExamResult(attemptId){
+  try{
+    const result = await db.rpc("get_exam_result",{
+      p_attempt_id:attemptId
+    });
+
+    if(result.error) throw result.error;
+
+    const rows = result.data || [];
+
+    if(rows.length === 0){
+      throw new Error("Data hasil ujian kosong.");
+    }
+
+    const score = rows[0].final_score;
+    const correct = rows.filter(row => row.is_correct === true).length;
+    const wrong = rows.length - correct;
+
+    document.getElementById("finalScore").textContent =
+      Number(score).toFixed(2);
+
+    document.getElementById("resultSummary").textContent =
+      `Jawaban benar: ${correct} dari ${rows.length} | Jawaban salah atau kosong: ${wrong}`;
+
+    const details = document.getElementById("resultDetails");
+    details.replaceChildren();
+
+    rows.forEach((row,index)=>{
+      const item = document.createElement("div");
+      item.className = "result-item";
+
+      const title = document.createElement("h4");
+      title.textContent = `Soal ${index + 1}`;
+
+      const question = document.createElement("p");
+      question.textContent = row.question_text;
+
+      const student = document.createElement("p");
+      student.textContent =
+        "Jawaban kamu: " + (row.student_answer ?? "Tidak dijawab");
+
+      const key = document.createElement("p");
+      key.textContent =
+        "Kunci jawaban: " + (row.correct_answer ?? "-");
+
+      const status = document.createElement("p");
+      status.className = row.is_correct
+        ? "result-correct"
+        : "result-wrong";
+      status.textContent = row.is_correct ? "Benar" : "Salah";
+
+      const explanation = document.createElement("p");
+      explanation.textContent =
+        "Pembahasan: " + (row.explanation || "Belum tersedia.");
+
+      item.append(title,question,student,key,status,explanation);
+      details.appendChild(item);
+    });
+
+    document.getElementById("examPage").classList.add("hidden");
+    document.getElementById("dashboardPage").classList.add("hidden");
+    document.getElementById("resultPage").classList.remove("hidden");
+
+  }catch(error){
+    alert("Gagal menampilkan hasil: " + error.message);
+  }
+}
+
+document.getElementById("backToDashboardBtn").onclick = async ()=>{
+  document.getElementById("resultPage").classList.add("hidden");
+  await loadDashboard();
+};
+initialize();
+</script>
+</body>
+</html>
